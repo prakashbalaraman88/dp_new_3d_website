@@ -36,9 +36,9 @@ const chapters: StoryChapter[] = walkthroughSegments.flatMap((segment) =>
   })),
 );
 
-type FrameVariantName = 'desktop' | 'mobile';
+export type FrameVariantName = 'desktop' | 'mobile';
 
-type FrameVariantManifest = {
+export type FrameVariantManifest = {
   count: number;
   width: number;
   height: number;
@@ -47,7 +47,7 @@ type FrameVariantManifest = {
 
 type FramesManifest = Record<FrameVariantName, FrameVariantManifest>;
 
-const framesManifest = JSON.parse(framesManifestSource) as FramesManifest;
+export const framesManifest = JSON.parse(framesManifestSource) as FramesManifest;
 
 type FrameDirection = -1 | 1;
 
@@ -81,7 +81,7 @@ const WHEEL_BURST_SILENCE_MS = 160;
 const WHEEL_EVENT_LIMIT_PX = 80;
 const WHEEL_TRIGGER_PX = 32;
 
-class FrameEngine {
+export class FrameEngine {
   private readonly context: CanvasRenderingContext2D;
   private readonly frames: FrameState[];
   private readonly decodeQueue: number[] = [];
@@ -182,6 +182,23 @@ class FrameEngine {
     return this.drawFrame(frameIndex);
   }
 
+  // Sub-frame drawing: the source is ~12 fps, so during slow easing a plain frame
+  // swap steps visibly. Cross-fade the two neighbouring frames by the fraction instead.
+  drawBlended(rawIndex: number) {
+    if (this.destroyed || this.manifest.count <= 0) return false;
+    const value = clamp(rawIndex, 0, this.manifest.count - 1);
+    const lower = Math.floor(value);
+    const upper = Math.min(lower + 1, this.manifest.count - 1);
+    const fraction = value - lower;
+    if (fraction < 0.02 || upper === lower || !this.frames[upper].decoded) return this.drawFrame(lower);
+    if (fraction > 0.98 || !this.frames[lower].decoded) return this.drawFrame(upper);
+    if (!this.drawFrame(lower, true)) return false;
+    this.context.globalAlpha = fraction;
+    this.paint(upper);
+    this.context.globalAlpha = 1;
+    return true;
+  }
+
   drawDirectional(rawIndex: number, direction: FrameDirection): FrameRenderResult {
     if (this.destroyed || this.lastDrawnIndex < 0) {
       return { index: this.lastDrawnIndex, caughtUp: false };
@@ -222,12 +239,27 @@ class FrameEngine {
     this.bitmapCache.clear();
   }
 
-  private drawFrame(frameIndex: number) {
-    if (frameIndex === this.lastDrawnIndex) {
+  private drawFrame(frameIndex: number, force = false) {
+    if (frameIndex === this.lastDrawnIndex && !this.blended && !force) {
       this.touchBitmap(frameIndex);
       return true;
     }
+    if (!this.paint(frameIndex, true)) return false;
+    this.lastDrawnIndex = frameIndex;
+    this.blended = force;
+    return true;
+  }
 
+  private blended = false;
+  private holdBackground = false;
+
+  // Background decoding competes with a playing glide for decode and upload time.
+  setHoldBackground(hold: boolean) {
+    this.holdBackground = hold;
+    if (!hold) this.pumpDecodeQueue();
+  }
+
+  private paint(frameIndex: number, clear = false) {
     const frame = this.frames[frameIndex];
     const image = frame.bitmap ?? frame.image;
     if (!frame.decoded || !image) return false;
@@ -244,9 +276,8 @@ class FrameEngine {
     const offsetX = (this.canvas.width - drawWidth) / 2;
     const offsetY = (this.canvas.height - drawHeight) / 2;
 
-    this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    if (clear) this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.context.drawImage(image, offsetX, offsetY, drawWidth, drawHeight);
-    this.lastDrawnIndex = frameIndex;
     this.touchBitmap(frameIndex);
     return true;
   }
@@ -260,6 +291,8 @@ class FrameEngine {
     });
 
     while (this.activeLoads < FRAME_LOAD_CONCURRENCY && this.decodeQueue.length > 0) {
+      // Queue is sorted by priority: once only background work is left, wait while a glide plays.
+      if (this.holdBackground && this.frames[this.decodeQueue[0]].priority <= BACKGROUND_DECODE_PRIORITY) return;
       const frameIndex = this.decodeQueue.shift();
       if (frameIndex === undefined) return;
       const frame = this.frames[frameIndex];
@@ -630,6 +663,7 @@ export default function WalkthroughScrub({
       gsap.killTweensOf(frameRef);
       gsap.killTweensOf(animatedElements());
       travelling = false;
+      frameEngine?.setHoldBackground(false);
       travelDirection = null;
       pendingDirection = null;
       buffering = false;
@@ -757,6 +791,8 @@ export default function WalkthroughScrub({
 
     const updateTravelFrame = () => {
       if (!frameEngine || !travelling || travelDirection === null) return;
+      // Whole chapter is decoded before the glide starts, so draw the exact sub-frame position.
+      if (frameEngine.drawBlended(frameRef.value)) return;
       const result = frameEngine.drawDirectional(frameRef.value, travelDirection);
       if (
         rollingLookaheadOrigin < 0 ||
@@ -798,6 +834,7 @@ export default function WalkthroughScrub({
       const currentWash = currentAct?.querySelector<HTMLElement>('[data-copy-wash]');
 
       travelling = true;
+      frameEngine?.setHoldBackground(true);
       setLogoIndex(nextIndex);
       travelDirection = nextDirection;
       travelTargetFrame = targetFrame;
@@ -830,19 +867,11 @@ export default function WalkthroughScrub({
         });
       }
 
-      void frameEngine
-        .preloadRange(fromFrame, targetFrame, nextDirection, TRAVEL_DECODE_PRIORITY)
-        .catch(reportFrameError);
-
       void (async () => {
         try {
-          await frameEngine.preloadLookahead(
-            fromFrame,
-            targetFrame,
-            nextDirection,
-            STARTUP_LOOKAHEAD,
-            LOOKAHEAD_DECODE_PRIORITY,
-          );
+          // Decode the whole chapter before moving: a glide that outruns the download
+          // has to stop and restart, which reads as stutter. A short wait up front is smoother.
+          await frameEngine.preloadRange(fromFrame, targetFrame, nextDirection, LOOKAHEAD_DECODE_PRIORITY);
           if (!effectActive || token !== travelToken || doneRef.current) return;
 
           frameRef.value = fromFrame;
@@ -855,7 +884,7 @@ export default function WalkthroughScrub({
             onUpdate: updateTravelFrame,
             onComplete: () => {
               frameRef.value = targetFrame;
-              frameEngine.drawDirectional(targetFrame, nextDirection);
+              if (!frameEngine.drawBlended(targetFrame)) frameEngine.drawDirectional(targetFrame, nextDirection);
               currentAct?.setAttribute('aria-hidden', 'true');
               currentCard?.setAttribute('aria-hidden', 'true');
               if (currentAct) gsap.set(currentAct, { autoAlpha: 0 });
@@ -864,7 +893,13 @@ export default function WalkthroughScrub({
               currentIndexRef.current = nextIndex;
               setCurrentIndex(nextIndex);
               enterChapter(nextIndex);
+              // Get the next chapter ready while the visitor reads this one.
+              const ahead = stopFrames[nextIndex + 1];
+              if (ahead !== undefined) {
+                void frameEngine.preloadRange(targetFrame, ahead, 1, TRAVEL_DECODE_PRIORITY).catch(reportFrameError);
+              }
               travelling = false;
+              frameEngine?.setHoldBackground(false);
               travelDirection = null;
               buffering = false;
               travelTween = null;
@@ -874,6 +909,7 @@ export default function WalkthroughScrub({
         } catch (error) {
           if (!effectActive || token !== travelToken) return;
           travelling = false;
+          frameEngine?.setHoldBackground(false);
           setLogoIndex(fromIndex);
           travelDirection = null;
           enterChapter(fromIndex);
@@ -907,7 +943,7 @@ export default function WalkthroughScrub({
             stopFrames[0],
             chapterZeroEnd,
             1,
-            BACKGROUND_DECODE_PRIORITY,
+            TRAVEL_DECODE_PRIORITY,
           );
           if (chapterZeroEnd < maxFrame) {
             await frameEngine.preloadRange(
