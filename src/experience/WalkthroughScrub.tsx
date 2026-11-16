@@ -81,6 +81,55 @@ const WHEEL_BURST_SILENCE_MS = 160;
 const WHEEL_EVENT_LIMIT_PX = 80;
 const WHEEL_TRIGGER_PX = 32;
 
+// Start a glide as soon as the download can keep ahead of it, instead of waiting for the
+// whole chapter: frame k is first needed at duration * easeInverse(k / span), and frames
+// arrive in order at 60% of the measured rate. Underruns still pause as a fallback.
+async function waitForSafeStart(
+  engine: FrameEngine,
+  from: number,
+  to: number,
+  direction: FrameDirection,
+  duration: number,
+  ease: (progress: number) => number,
+  cancelled: () => boolean,
+) {
+  const span = Math.abs(to - from);
+  if (span === 0) return;
+  const neededAt = (offset: number) => {
+    let low = 0;
+    let high = 1;
+    for (let step = 0; step < 18; step += 1) {
+      const middle = (low + high) / 2;
+      if (ease(middle) * span < offset) low = middle;
+      else high = middle;
+    }
+    return low * duration;
+  };
+  const samples: Array<[number, number]> = [];
+  for (;;) {
+    if (cancelled()) return;
+    const ready = engine.decodedRun(from, to, direction);
+    if (ready >= span) return;
+    const now = performance.now();
+    samples.push([now, ready]);
+    while (samples.length > 1 && now - samples[0][0] > 1500) samples.shift();
+    const [firstAt, firstReady] = samples[0];
+    const rate = now - firstAt >= 400 ? ((ready - firstReady) / (now - firstAt)) * 1000 * 0.6 : 0;
+    if (rate > 0) {
+      const stride = Math.max(1, Math.floor(span / 40));
+      let safe = true;
+      for (let offset = ready + 1; offset <= span; offset = offset === span ? span + 1 : Math.min(span, offset + stride)) {
+        if ((offset - ready) / rate > neededAt(offset)) {
+          safe = false;
+          break;
+        }
+      }
+      if (safe) return;
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 100));
+  }
+}
+
 export class FrameEngine {
   private readonly context: CanvasRenderingContext2D;
   private readonly frames: FrameState[];
@@ -190,7 +239,8 @@ export class FrameEngine {
     const lower = Math.floor(value);
     const upper = Math.min(lower + 1, this.manifest.count - 1);
     const fraction = value - lower;
-    if (fraction < 0.02 || upper === lower || !this.frames[upper].decoded) return this.drawFrame(lower);
+    if (fraction < 0.02 || upper === lower) return this.drawFrame(lower);
+    if (!this.frames[upper].decoded) return false; // caller treats this as an underrun
     if (fraction > 0.98 || !this.frames[lower].decoded) return this.drawFrame(upper);
     if (!this.drawFrame(lower, true)) return false;
     this.context.globalAlpha = fraction;
@@ -252,6 +302,14 @@ export class FrameEngine {
 
   private blended = false;
   private holdBackground = false;
+
+  // How many frames after `from` (toward `to`) are decoded without a gap.
+  decodedRun(from: number, to: number, direction: FrameDirection) {
+    const span = Math.abs(Math.round(to) - Math.round(from));
+    let run = 0;
+    while (run < span && this.frames[Math.round(from) + (run + 1) * direction]?.decoded) run += 1;
+    return run;
+  }
 
   // Background decoding competes with a playing glide for decode and upload time.
   setHoldBackground(hold: boolean) {
@@ -325,6 +383,29 @@ export class FrameEngine {
 
   private async decodeFrame(frameIndex: number) {
     const frame = this.frames[frameIndex];
+    // Decode straight from the file bytes: createImageBitmap(blob) runs off the main thread,
+    // so frames arriving during a glide do not cost it screen frames.
+    if (typeof createImageBitmap === 'function' && typeof fetch === 'function') {
+      try {
+        const response = await fetch(this.frameUrl(frameIndex));
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const bitmap = await createImageBitmap(await response.blob());
+        if (this.destroyed) {
+          bitmap.close();
+          throw new Error('Walkthrough frame engine was destroyed.');
+        }
+        frame.loaded = true;
+        frame.bitmap = bitmap;
+        frame.image = undefined;
+        this.bitmapCache.set(frameIndex, bitmap);
+        frame.decoded = true;
+        this.enforceBitmapCacheLimit();
+        return;
+      } catch (error) {
+        if (this.destroyed) throw error;
+        // fall through to the <img> path below
+      }
+    }
     const image = new Image();
     image.decoding = 'async';
     frame.image = image;
@@ -869,16 +950,28 @@ export default function WalkthroughScrub({
 
       void (async () => {
         try {
-          // Decode the whole chapter before moving: a glide that outruns the download
-          // has to stop and restart, which reads as stutter. A short wait up front is smoother.
-          await frameEngine.preloadRange(fromFrame, targetFrame, nextDirection, LOOKAHEAD_DECODE_PRIORITY);
+          // A glide that outruns the download has to stop and restart, which reads as stutter.
+          // Load the chapter, and start once the download can stay ahead of the glide.
+          const glideDuration = clamp(frameSpan / 50, 1.4, 1.9);
+          void frameEngine
+            .preloadRange(fromFrame, targetFrame, nextDirection, LOOKAHEAD_DECODE_PRIORITY)
+            .catch(reportFrameError);
+          await waitForSafeStart(
+            frameEngine,
+            fromFrame,
+            targetFrame,
+            nextDirection,
+            glideDuration,
+            travelEase,
+            () => !effectActive || token !== travelToken || doneRef.current,
+          );
           if (!effectActive || token !== travelToken || doneRef.current) return;
 
           frameRef.value = fromFrame;
           frameEngine.draw(fromFrame);
           travelTween = gsap.to(frameRef, {
             value: targetFrame,
-            duration: clamp(frameSpan / 50, 1.4, 1.9),
+            duration: glideDuration,
             ease: travelEase,
             overwrite: false,
             onUpdate: updateTravelFrame,
