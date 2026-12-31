@@ -28,16 +28,6 @@ export const staticRoutes: Record<string, Omit<RouteMeta, 'path' | 'canonical'>>
     description: DEFAULT_DESCRIPTION,
     index: true,
   },
-  '/about': {
-    title: 'About DezignPool | Bangalore Interior Design Studio',
-    description: 'Meet the DezignPool team and learn how we approach architecture, interior design, and home execution in Bangalore.',
-    index: true,
-  },
-  '/services': {
-    title: 'Interior Design & Architecture Services | DezignPool',
-    description: 'Explore DezignPool services for residential architecture, interior design, renovation, and end-to-end project execution in Bangalore.',
-    index: true,
-  },
   '/projects': {
     title: 'Residential Interior Design Projects | DezignPool',
     description: 'Explore selected DezignPool homes across Bangalore, with project stories, design details, photographs, and films.',

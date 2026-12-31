@@ -13,8 +13,6 @@ import VideoTestimonials from './components/VideoTestimonials';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import IllustratedSection from './components/IllustratedSection';
-import About from './pages/About';
-import ServicesPage from './pages/Services';
 import ScrollToTop from './components/ScrollToTop';
 import SEO from './components/SEO';
 import Breadcrumbs from './components/Breadcrumbs';
@@ -86,8 +84,6 @@ export default function App() {
             <Route path="/experience-video" element={<VideoExperience />} />
             <Route element={<SiteLayout />}>
               <Route path="/classic" element={<HomePage />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/services" element={<ServicesPage />} />
               <Route path="/projects" element={<Projects />} />
               <Route path="/calculator" element={<Calculator />} />
               <Route path="/interior-calculator" element={<InteriorCalculator />} />

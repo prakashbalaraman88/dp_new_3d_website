@@ -9,14 +9,12 @@ import Projects from './components/Projects/index';
 import Showcase from './discover/Showcase';
 import { guides } from './content/guides';
 import { walkthroughSegments } from './experience/walkthrough';
-import About from './pages/About';
 import BlogArticle from './pages/Blog/BlogArticle';
 import BlogIndex from './pages/Blog/BlogIndex';
 import Calculator from './pages/Calculator';
 import Guide from './pages/Guide';
 import InteriorCalculator from './pages/InteriorCalculator';
 import Privacy from './pages/Privacy';
-import ServicesPage from './pages/Services';
 
 // Build-time only: scripts/prerender-seo.mjs renders each public page through
 // this file so crawlers that skip JavaScript get the text visitors see.
@@ -58,8 +56,6 @@ export const renderPage = (path: string) => renderToStaticMarkup(
     <Routes>
       <Route path="/" element={<Home />} />
       <Route element={<SiteLayout />}>
-        <Route path="/about" element={<About />} />
-        <Route path="/services" element={<ServicesPage />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/calculator" element={<Calculator />} />
         <Route path="/interior-calculator" element={<InteriorCalculator />} />
