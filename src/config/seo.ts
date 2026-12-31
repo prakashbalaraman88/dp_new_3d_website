@@ -66,10 +66,14 @@ export const staticRoutes: Record<string, Omit<RouteMeta, 'path' | 'canonical'>>
 
 const normalizePath = (pathname: string) => pathname !== '/' ? pathname.replace(/\/$/, '') : pathname;
 
+// The host serves a page's own document only at the trailing-slash address;
+// without the slash it returns the homepage document.
+export const canonicalUrl = (path: string) => `${SITE_URL}${path === '/' ? path : `${path}/`}`;
+
 export const routeMeta = (pathname: string): RouteMeta => {
   const path = normalizePath(pathname);
   const staticMeta = staticRoutes[path];
-  if (staticMeta) return { ...staticMeta, path, canonical: `${SITE_URL}${path}` };
+  if (staticMeta) return { ...staticMeta, path, canonical: canonicalUrl(path) };
 
   if (path.startsWith('/project/')) {
     const project = findProject(path.split('/')[2]);
@@ -78,7 +82,7 @@ export const routeMeta = (pathname: string): RouteMeta => {
         path,
         title: `${project.title} Interior Design Project | DezignPool`,
         description: project.summary,
-        canonical: `${SITE_URL}/project/${project.id}`,
+        canonical: canonicalUrl(`/project/${project.id}`),
         index: true,
         type: 'article',
         contentKind: 'project',
@@ -94,7 +98,7 @@ export const routeMeta = (pathname: string): RouteMeta => {
         path,
         title: post.seoTitle,
         description: post.description,
-        canonical: `${SITE_URL}${blogPostPath(post)}`,
+        canonical: canonicalUrl(blogPostPath(post)),
         index: true,
         type: 'article',
         contentKind: 'blog',
@@ -112,7 +116,7 @@ export const routeMeta = (pathname: string): RouteMeta => {
     path,
     title: 'DezignPool | Interior Design & Architecture in Bangalore',
     description: DEFAULT_DESCRIPTION,
-    canonical: `${SITE_URL}${path === '/' ? '/' : path}`,
+    canonical: canonicalUrl(path),
     index: false,
   };
 };
@@ -141,7 +145,7 @@ export const pageSchemaForMeta = (meta: RouteMeta) => meta.contentKind === 'blog
       image: [imageForMeta(meta)],
       datePublished: meta.publishedAt,
       dateModified: meta.modifiedAt,
-      author: { '@type': 'Organization', name: meta.author, url: `${SITE_URL}/about` },
+      author: { '@type': 'Organization', name: meta.author, url: canonicalUrl('/about') },
       publisher: { '@id': `${SITE_URL}/#organization` },
       about: { '@type': 'Place', name: 'Bangalore, Karnataka' },
       keywords: meta.keywords?.join(', '),

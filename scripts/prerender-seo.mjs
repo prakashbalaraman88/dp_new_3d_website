@@ -68,16 +68,16 @@ ${routes.map((route) => `  <url>
 </urlset>
 `;
 
-const rssXml = (posts, blogPostPath, siteUrl) => `<?xml version="1.0" encoding="UTF-8"?>
+const rssXml = (posts, blogPostPath, siteUrl, canonicalUrl) => `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
     <title>The Bangalore Edit by DezignPool</title>
-    <link>${siteUrl}/blog</link>
+    <link>${canonicalUrl('/blog')}</link>
     <description>Research-led stories on Bangalore interiors, climate, materials and residential design.</description>
     <language>en-IN</language>
 ${posts.map((post) => `    <item>
       <title>${escapeHtml(post.title)}</title>
-      <link>${siteUrl}${escapeHtml(blogPostPath(post))}</link>
+      <link>${escapeHtml(canonicalUrl(blogPostPath(post)))}</link>
       <guid isPermaLink="true">${siteUrl}${escapeHtml(blogPostPath(post))}</guid>
       <pubDate>${new Date(`${post.publishedAt}T06:00:00+05:30`).toUTCString()}</pubDate>
       <description>${escapeHtml(post.description)}</description>
@@ -104,6 +104,7 @@ const vite = await createServer({
 try {
   const {
     SITE_URL,
+    canonicalUrl,
     getIndexableRouteMeta,
     imageForMeta,
     pageSchemaForMeta,
@@ -149,7 +150,8 @@ try {
       route.author ? `<meta property="article:author" content="${escapeHtml(route.author)}">` : '',
     ].filter(Boolean));
 
-    const content = readableMarkup(renderPage(route.path));
+    const content = readableMarkup(renderPage(route.path))
+      .replace(/href="(\/[^"#?]+)"/g, (link, target) => paths.has(target) ? `href="${target}/"` : link);
     const words = wordCount(content);
     if (!/<h[12]\b/.test(content) || words < 100) {
       throw new Error(`Readable text missing for ${route.path}: ${words} words`);
@@ -165,7 +167,7 @@ try {
 
     await writeFile(path.join(distPath, outputName(route.path)), html, 'utf8');
     if (route.path !== '/') {
-      // Hosts that resolve folders serve this for /about without a rewrite rule.
+      // Render serves this at the canonical trailing-slash address, e.g. /about/.
       const folder = path.join(distPath, route.path);
       await mkdir(folder, { recursive: true });
       await writeFile(path.join(folder, 'index.html'), html, 'utf8');
@@ -174,7 +176,7 @@ try {
   }
 
   await writeFile(path.join(distPath, 'sitemap.xml'), sitemapXml(routes), 'utf8');
-  await writeFile(path.join(distPath, 'feed.xml'), rssXml(allBlogPosts, blogPostPath, SITE_URL), 'utf8');
+  await writeFile(path.join(distPath, 'feed.xml'), rssXml(allBlogPosts, blogPostPath, SITE_URL, canonicalUrl), 'utf8');
 
   console.log(`SEO prerender: wrote and validated ${routes.length} route documents.`);
 } finally {

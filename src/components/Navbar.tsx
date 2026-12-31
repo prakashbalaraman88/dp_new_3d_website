@@ -28,7 +28,7 @@ export default function Navbar() {
   useEffect(() => setMenuOpen(false), [location.pathname]);
 
   const navLink = (href: string, label: string) => {
-    const isActive = location.pathname === href
+    const isActive = location.pathname.replace(/(.)\/$/, '$1') === href
       || (href === '/projects' && location.pathname.startsWith('/project/'))
       || (href === '/blog' && location.pathname.startsWith('/blog/'));
     return (
