@@ -9,7 +9,7 @@ captureAttribution();
 initPixel();
 
 const root = document.getElementById('root')!;
-// SEO prerendering adds readable article markup to the route document. The
+// SEO prerendering adds readable page text to every route document. The
 // client app owns the same container once JavaScript is ready.
 if (root.hasChildNodes()) root.replaceChildren();
 

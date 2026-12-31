@@ -42,61 +42,22 @@ const appendHeadTags = (html, tags) => tags.length === 0
 const replaceRoot = (html, content) => {
   const pattern = /<div id="root"><\/div>/i;
   if (!pattern.test(html)) throw new Error('Missing empty root element in dist/index.html');
-  return html.replace(pattern, `<div id="root">${content}</div>`);
+  // The function form keeps "$" in page copy literal.
+  return html.replace(pattern, () => `<div id="root"><div data-prerender>${content}</div></div>`);
 };
 
-const staticFigure = (image) => image ? `
-  <figure>
-    <img src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt)}" width="${image.width}" height="${image.height}" loading="lazy">
-    <figcaption>${escapeHtml(image.caption)} <span>${escapeHtml(image.credit)}</span></figcaption>
-  </figure>` : '';
+// React's markup, reduced to what a crawler reads: text, headings, lists and
+// links. Photos become their alt text, because browsers fetch even hidden
+// images. Works on our own renderer's output only, not arbitrary HTML.
+const readableMarkup = (markup) => markup
+  .replace(/<(form|svg|style|script|video|canvas|iframe|select)\b[\s\S]*?<\/\1>/g, ' ')
+  .replace(/<input\b[^>]*>|<\/?button\b[^>]*>/g, ' ')
+  .replace(/ (?:class|style|tabindex|data-[\w-]+)="[^"]*"/g, '')
+  .replace(/<img\b[^>]* alt="([^"]+)"[^>]*>/g, '<span>Photo: $1.</span>')
+  .replace(/<img\b[^>]*>/g, ' ')
+  .replace(/></g, '> <');
 
-const staticBlogIndex = (posts, blogPostPath) => `
-  <main class="dp-journal">
-    <header>
-      <p>The Bangalore Edit · DezignPool Journal</p>
-      <h1>Rooms, materials and the city between them.</h1>
-      <p>Research-led field notes for living well in Bangalore, grounded in climate, construction and residential design.</p>
-    </header>
-    <section aria-label="Published journal articles">
-      ${posts.map((post) => `
-        <article>
-          <a href="${escapeHtml(blogPostPath(post))}">
-            <img src="${escapeHtml(post.hero.src)}" alt="${escapeHtml(post.hero.alt)}" width="${post.hero.width}" height="${post.hero.height}" loading="lazy">
-            <h2>${escapeHtml(post.title)}</h2>
-          </a>
-          <p>${escapeHtml(post.description)}</p>
-          <time datetime="${escapeHtml(post.publishedAt)}">${escapeHtml(post.publishedAt)}</time>
-        </article>`).join('')}
-    </section>
-  </main>`;
-
-const staticBlogArticle = (post) => `
-  <main class="dp-article">
-    <article>
-      <header>
-        <p>${escapeHtml(post.category)}</p>
-        <h1>${escapeHtml(post.title)}</h1>
-        <p>${escapeHtml(post.dek)}</p>
-        <p>By ${escapeHtml(post.author.name)} · <time datetime="${escapeHtml(post.publishedAt)}">${escapeHtml(post.publishedAt)}</time></p>
-        ${staticFigure(post.hero)}
-      </header>
-      ${post.sections.map((section) => `
-        <section id="${escapeHtml(section.id)}">
-          ${section.eyebrow ? `<p>${escapeHtml(section.eyebrow)}</p>` : ''}
-          <h2>${escapeHtml(section.heading)}</h2>
-          ${section.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph.text)}</p>`).join('')}
-          ${section.checklist ? `<ul>${section.checklist.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : ''}
-          ${section.pullQuote ? `<blockquote>${escapeHtml(section.pullQuote)}</blockquote>` : ''}
-          ${staticFigure(section.image)}
-        </section>`).join('')}
-      <section>
-        <h2>Sources &amp; method</h2>
-        <p>${escapeHtml(post.methodology)}</p>
-        <ol>${post.sources.map((source) => `<li><a href="${escapeHtml(source.url)}">${escapeHtml(source.title)}</a> — ${escapeHtml(source.publisher)}</li>`).join('')}</ol>
-      </section>
-    </article>
-  </main>`;
+const wordCount = (markup) => markup.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean).length;
 
 const sitemapXml = (routes) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -134,6 +95,9 @@ const vite = await createServer({
   configFile: false,
   logLevel: 'silent',
   appType: 'custom',
+  optimizeDeps: { noDiscovery: true },
+  // gsap ships ES modules without declaring them; older Node versions need Vite to load it.
+  ssr: { noExternal: ['gsap'] },
   server: { middlewareMode: true },
 });
 
@@ -148,8 +112,8 @@ try {
   const {
     allBlogPosts,
     blogPostPath,
-    findBlogPost,
   } = await vite.ssrLoadModule('/src/content/blog/index.ts');
+  const { renderPage } = await vite.ssrLoadModule('/src/prerender.tsx');
   const routes = getIndexableRouteMeta();
   const paths = new Set(routes.map((route) => route.path));
   const canonicals = new Set(routes.map((route) => route.canonical));
@@ -185,13 +149,12 @@ try {
       route.author ? `<meta property="article:author" content="${escapeHtml(route.author)}">` : '',
     ].filter(Boolean));
 
-    if (route.path === '/blog') {
-      html = replaceRoot(html, staticBlogIndex(allBlogPosts, blogPostPath));
-    } else if (route.path.startsWith('/blog/')) {
-      const post = findBlogPost(route.path.split('/')[2]);
-      if (!post) throw new Error(`Missing blog content for ${route.path}`);
-      html = replaceRoot(html, staticBlogArticle(post));
+    const content = readableMarkup(renderPage(route.path));
+    const words = wordCount(content);
+    if (!/<h[12]\b/.test(content) || words < 100) {
+      throw new Error(`Readable text missing for ${route.path}: ${words} words`);
     }
+    html = replaceRoot(html, content);
 
     const expectedTitle = `<title>${escapeHtml(route.title)}</title>`;
     const expectedDescription = `<meta data-rh="true" name="description" content="${escapeHtml(route.description)}">`;
@@ -201,6 +164,13 @@ try {
     }
 
     await writeFile(path.join(distPath, outputName(route.path)), html, 'utf8');
+    if (route.path !== '/') {
+      // Hosts that resolve folders serve this for /about without a rewrite rule.
+      const folder = path.join(distPath, route.path);
+      await mkdir(folder, { recursive: true });
+      await writeFile(path.join(folder, 'index.html'), html, 'utf8');
+    }
+    console.log(`${String(words).padStart(5)} words  ${route.path}`);
   }
 
   await writeFile(path.join(distPath, 'sitemap.xml'), sitemapXml(routes), 'utf8');

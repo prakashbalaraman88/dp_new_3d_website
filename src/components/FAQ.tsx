@@ -65,7 +65,7 @@ export default function FAQ() {
                     <Plus className="h-5 w-5 text-secondary flex-shrink-0" />
                   )}
                 </div>
-                {openIndex === index && (
+                {(import.meta.env.SSR || openIndex === index) && (
                   <motion.p
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}

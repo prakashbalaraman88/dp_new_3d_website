@@ -94,6 +94,9 @@
         }
       }
     </script>
+    <!-- Prerendered text is for readers without JavaScript; the app replaces it. -->
+    <script>document.documentElement.classList.add('js')</script>
+    <style>.js [data-prerender]{display:none}</style>
   </head>
   <body>
     <div id="root"></div>
