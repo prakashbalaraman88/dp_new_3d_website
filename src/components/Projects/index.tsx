@@ -57,7 +57,7 @@ function ProjectFilmPreview({ film, reducedMotion }: { film: ProjectFilm; reduce
   );
 }
 
-export default function Projects() {
+export default function Projects({ as: Heading = 'h2' }: { as?: 'h1' | 'h2' }) {
   const reducedMotion = useReducedMotion();
 
   return (
@@ -65,7 +65,7 @@ export default function Projects() {
       <div className="dp-portfolio__intro">
         <div>
           <p className="dp-portfolio__eyebrow">Selected residences · Real project photography</p>
-          <h2 id="selected-projects-title">Every home has a <em>point of view.</em></h2>
+          <Heading id="selected-projects-title">Every home has a <em>point of view.</em></Heading>
         </div>
         <p>
           Five distinct homes, seen through material, light and the rituals of everyday life.

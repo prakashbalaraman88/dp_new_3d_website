@@ -64,7 +64,7 @@
   text-transform: uppercase;
 }
 
-.dp-portfolio__intro h2 {
+.dp-portfolio__intro :is(h1, h2) {
   max-width: 780px;
   margin: 0;
   color: var(--portfolio-cream);
@@ -76,7 +76,7 @@
   text-transform: none;
 }
 
-.dp-portfolio__intro h2 em,
+.dp-portfolio__intro :is(h1, h2) em,
 .dp-project-gallery-section__heading h2 em {
   color: var(--project-accent);
   font-weight: 400;
@@ -1012,7 +1012,7 @@
 }
 
 /* The journey site supplies broad heading rules; keep this portfolio's editorial scale. */
-.dp-showcase-section .dp-portfolio__intro h2 {
+.dp-showcase-section .dp-portfolio__intro :is(h1, h2) {
   font-size: clamp(46px, 6.2vw, 86px) !important;
   letter-spacing: -0.02em !important;
   line-height: 0.92 !important;

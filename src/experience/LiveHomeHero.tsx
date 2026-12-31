@@ -20,6 +20,16 @@ const ACTS: Act[] = [
 const LEFT = [['Home', '', '/'], ['Services', 'services', '/services'], ['Projects', 'projects', '/projects']];
 const RIGHT = [['About', 'about', '/about'], ['Contact', 'contact', '/#contact']];
 
+/** False when the processor would have to draw the 3D: that freezes the page and can crash it. */
+function hasGraphicsCard() {
+  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+  if (!gl) return false;
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
 type Props = {
   bridge: ScrollBridge | null;
   onComplete: () => void;
@@ -42,7 +52,7 @@ export default function LiveHomeHero({ bridge, onComplete, onSkipWebsite, onNavi
     const root = rootRef.current;
     const canvas = canvasRef.current;
     if (!root || !canvas) return;
-    if (typeof DecompressionStream === 'undefined') {
+    if (typeof DecompressionStream === 'undefined' || !hasGraphicsCard()) {
       setStill(true);
       return;
     }

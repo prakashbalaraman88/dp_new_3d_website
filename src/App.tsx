@@ -84,7 +84,7 @@ export default function App() {
             <Route path="/experience-video" element={<VideoExperience />} />
             <Route element={<SiteLayout />}>
               <Route path="/classic" element={<HomePage />} />
-              <Route path="/projects" element={<Projects />} />
+              <Route path="/projects" element={<Projects as="h1" />} />
               <Route path="/calculator" element={<Calculator />} />
               <Route path="/interior-calculator" element={<InteriorCalculator />} />
               <Route path="/privacy" element={<Privacy />} />
