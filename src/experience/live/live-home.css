@@ -1,0 +1,91 @@
+.lh {
+  --lh-text: #2e2a24;
+  --lh-soft: #6d6254;
+  --lh-paper: #f4efe5;
+  position: relative;
+  height: 760vh;
+  background: var(--lh-paper);
+  color: var(--lh-text);
+}
+.lh[data-tone='dark'] {
+  --lh-text: #f4efe5;
+  --lh-soft: #d3c7b1;
+  --lh-paper: #1d1915;
+}
+.lh--still { height: 100svh; }
+.lh__stage { position: fixed; inset: 0; background: var(--lh-paper); overflow: hidden; isolation: isolate; }
+.lh__canvas, .lh__picture, .lh__picture img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lh__picture img { object-fit: cover; }
+
+.lh .dp-walk__logo { filter: none; }
+.lh[data-tone='dark'] .dp-walk__bar { background: linear-gradient(180deg, rgba(20, 16, 12, 0.62) 0%, transparent 100%); }
+/* the last picture stays clean: words and menu sit on their own paper, like the title block of a drawing */
+.lh .dp-walk__bar { transition: background-color 0.6s ease; }
+.lh[data-end='true'] .dp-walk__bar { background: #f4efe5; }
+.lh .dp-walk__nav-link { color: var(--lh-soft); transition: color 0.5s ease; }
+.lh .dp-walk__nav-link:hover, .lh .dp-walk__nav-link:focus-visible, .lh .dp-walk__nav-link:first-child { color: var(--lh-text); }
+.lh .dp-walk__skip { border-color: rgba(46, 42, 36, 0.16); background: #fffdf8; color: #2e2a24; }
+.lh .dp-walk__mobile-enquire { border-color: rgba(169, 142, 95, 0.7); background: transparent; color: var(--lh-text); transition: color 0.5s ease; }
+
+.lh__act {
+  position: absolute;
+  z-index: 4;
+  left: clamp(24px, 5.6vw, 104px);
+  top: 50%;
+  width: min(40vw, 640px);
+  transform: translateY(-50%);
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s 0.6s;
+}
+.lh__act[data-on='true'] { visibility: visible; transition-delay: 0s; }
+.lh__eyebrow, .lh__sub { margin: 0; font-family: 'Montserrat', sans-serif; opacity: 0; transform: translateY(10px); transition: opacity 0.45s ease, transform 0.45s ease; }
+.lh__eyebrow { color: #8a7146; font-size: clamp(11px, 0.8vw, 13px); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+.lh[data-tone='dark'] .lh__eyebrow { color: #d2b988; }
+.lh__sub { margin-top: 22px; color: var(--lh-soft); font-size: clamp(14px, 1.05vw, 17px); }
+.lh__title { margin: 18px 0 0; color: var(--lh-text); font-family: 'Cormorant Garamond', serif; font-size: clamp(42px, 4.4vw, 88px); font-weight: 500; line-height: 1.02; letter-spacing: -0.015em; }
+.lh__line { display: block; overflow: hidden; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.lh__line > span { display: block; transform: translateY(112%); transition: transform 0.5s cubic-bezier(0.55, 0, 0.85, 0.4); }
+.lh__title em { color: #a98e5f; font-style: italic; }
+.lh__act[data-on='true'] .lh__line > span { transform: none; transition: transform 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.12s; }
+.lh__act[data-on='true'] .lh__line:nth-child(2) > span { transition-delay: 0.22s; }
+.lh__act[data-on='true'] .lh__eyebrow, .lh__act[data-on='true'] .lh__sub, .lh__act[data-on='true'] .lh__cta { opacity: 1; transform: none; transition: opacity 0.9s ease 0.3s, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.3s; }
+.lh__cta { pointer-events: auto; display: inline-flex; align-items: center; gap: 12px; min-height: 52px; margin-top: 34px; padding: 0 28px; border: 0; border-radius: 999px; background: #a98e5f; color: #1d1915; font: 500 15px 'Montserrat', sans-serif; cursor: pointer; opacity: 0; transform: translateY(10px); }
+.lh__cta:hover { background: #bda172; }
+
+.lh__act[data-last='true'] { top: auto; bottom: clamp(30px, 4.2vw, 76px); left: clamp(24px, 3.5vw, 64px); width: min(25vw, 400px); padding: clamp(22px, 1.6vw, 30px); background: #f4efe5; transform: translateY(14px); opacity: 0; transition: visibility 0s 0.6s, opacity 0.5s ease, transform 0.6s ease; }
+.lh__act[data-last='true'][data-on='true'] { opacity: 1; transform: none; transition: opacity 0.7s ease 0.25s, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.25s; }
+.lh__act[data-last='true']::before { position: absolute; inset: 8px; border: 1px solid rgba(169, 142, 95, 0.55); content: ''; pointer-events: none; }
+.lh__act[data-last='true'] .lh__title { margin-top: 12px; font-size: clamp(26px, 2.1vw, 38px); }
+.lh__act[data-last='true'] .lh__sub { margin-top: 12px; }
+.lh__act[data-last='true'] .lh__cta { margin-top: 18px; }
+.lh[data-end='true'] .lh__site { padding: 0 18px; background: #f4efe5; }
+
+.lh__cue { position: absolute; z-index: 5; left: clamp(24px, 5.6vw, 104px); bottom: 34px; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--lh-soft); font: 400 13px 'Montserrat', sans-serif; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity 0.5s ease, color 0.5s ease, visibility 0s 0.5s; }
+.lh__cue[data-on='true'] { opacity: 1; visibility: visible; transition-delay: 0s; }
+.lh__rail { position: relative; width: 56px; height: 1px; background: rgba(169, 142, 95, 0.35); }
+.lh__rail::after { position: absolute; inset: 0; background: #a98e5f; content: ''; transform: scaleX(var(--f, 0)); transform-origin: left; transition: transform 0.4s ease; }
+.lh__site { position: absolute; z-index: 5; right: clamp(22px, 3.5vw, 54px); bottom: 34px; min-height: 44px; border: 0; background: none; color: var(--lh-soft); font: 400 13px 'Montserrat', sans-serif; text-underline-offset: 5px; cursor: pointer; transition: color 0.5s ease; }
+.lh__site:hover { color: var(--lh-text); text-decoration: underline; }
+.lh :is(button, a):focus-visible { outline: 2px solid #a98e5f; outline-offset: 4px; }
+
+@media (max-width: 767px) {
+  .lh { height: 640vh; }
+  .lh--still { height: 100svh; }
+  .lh__act { left: 24px; right: 24px; top: auto; bottom: 104px; width: auto; transform: none; }
+  .lh__title { margin-top: 12px; font-size: clamp(37px, 10.6vw, 54px); }
+  .lh__sub { margin-top: 14px; font-size: 14px; }
+  .lh__cta { margin-top: 22px; }
+  .lh__cue { left: 24px; bottom: 22px; }
+  .lh__site { right: 24px; bottom: 22px; }
+}
+
+@media (max-width: 767px), (max-aspect-ratio: 9/10) {
+  /* phones and upright tablets: photograph above, words on a sheet of paper below */
+  .lh__act[data-last='true'] { left: 0; right: 0; bottom: 0; width: auto; min-height: 31.5svh; padding: 26px 24px 66px; box-sizing: border-box; }
+  .lh__act[data-last='true']::before { inset: 0 0 auto; border-width: 1px 0 0; }
+  .lh__act[data-last='true'] .lh__title { font-size: clamp(28px, 7.8vw, 38px); }
+  .lh__act[data-last='true'] .lh__sub { display: none; }
+  .lh[data-end='true'] .lh__site { padding: 0; background: none; }
+  .lh--still .lh__picture img { height: 70svh; object-position: top; }
+}

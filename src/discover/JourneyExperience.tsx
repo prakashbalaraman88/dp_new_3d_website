@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type Lenis from 'lenis';
-import WalkthroughScrub from '../experience/WalkthroughScrub';
+import LiveHomeHero from '../experience/LiveHomeHero';
 import { createScrollBridge, type ScrollBridge } from '../experience/scrollBridge';
 import DiscoverExperience from './DiscoverExperience';
 import Showcase from './Showcase';
@@ -101,7 +101,7 @@ export default function JourneyExperience() {
       <AnimatePresence mode="wait">
       {phase === 'hero' && (
         <motion.div key="hero" exit={{ opacity: 0 }} transition={{ duration: 0.6, ease: 'easeInOut' }}>
-          <WalkthroughScrub bridge={bridge} onComplete={toQuiz} onSkipWebsite={() => toSite()} onNavigate={goToSection} />
+          <LiveHomeHero bridge={bridge} onComplete={toQuiz} onSkipWebsite={() => toSite()} onNavigate={goToSection} />
         </motion.div>
       )}
       {phase === 'quiz' && (
