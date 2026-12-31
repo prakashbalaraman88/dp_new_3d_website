@@ -21,6 +21,8 @@ import Breadcrumbs from './components/Breadcrumbs';
 import FAQ from './components/FAQ';
 import AnalyticsConsentBanner from './components/AnalyticsConsentBanner';
 import Privacy from './pages/Privacy';
+import Guide from './pages/Guide';
+import { guides } from './content/guides';
 
 // 3D scroll experience is heavy (Three.js) — load it only when its route is visited.
 const HeroExperience = lazy(() => import('./experience/HeroExperience'));
@@ -90,6 +92,7 @@ export default function App() {
               <Route path="/calculator" element={<Calculator />} />
               <Route path="/interior-calculator" element={<InteriorCalculator />} />
               <Route path="/privacy" element={<Privacy />} />
+              {guides.map((guide) => <Route key={guide.path} path={guide.path} element={<Guide guide={guide} />} />)}
               <Route path="/blog" element={<BlogIndex />} />
               <Route path="/blog/:slug" element={<BlogArticle />} />
               <Route path="/project/:id" element={<ProjectDetail />} />

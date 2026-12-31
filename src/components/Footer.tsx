@@ -119,13 +119,13 @@ export default function Footer() {
           >
             <p className="dp-footer__label">Come find us</p>
             <a
-              href="https://maps.google.com/?q=Goodu+No+1+Greenvalley+Cleartitle+Mylasandra+Bangalore+560100"
+              href="https://maps.google.com/?q=DezignPool+Goodu+Greenvalley+Layout+Yelenahalli+Bangalore+560114"
               target="_blank"
               rel="noopener noreferrer"
               className="dp-footer__contact-row dp-footer__contact-row--address"
             >
               <span><MapPin aria-hidden="true" /></span>
-              <strong>Goodu. No 1, Greenvalley Cleartitle,<br /> Mylasandra, Bangalore 560100</strong>
+              <strong>No. 01, Goodu, Greenvalley Layout,<br /> Yelenahalli, Bangalore 560114</strong>
               <ArrowUpRight aria-hidden="true" />
             </a>
             <a href="tel:+917892434663" className="dp-footer__contact-row">

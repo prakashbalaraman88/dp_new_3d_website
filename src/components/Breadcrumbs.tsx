@@ -1,12 +1,14 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
+import { guides } from '../content/guides';
 
 export default function Breadcrumbs() {
   const location = useLocation();
   const pathnames = location.pathname.split('/').filter(x => x);
 
   // Project pages use their own editorial back-navigation and full-bleed header.
-  if (location.pathname === '/' || location.pathname.startsWith('/project') || location.pathname.startsWith('/blog')) {
+  if (location.pathname === '/' || location.pathname.startsWith('/project') || location.pathname.startsWith('/blog')
+    || guides.some((guide) => location.pathname.startsWith(guide.path))) {
     return null;
   }
 

@@ -1,4 +1,5 @@
 import { findProject, projects } from '../components/Projects/data';
+import { guides } from '../content/guides';
 import { allBlogPosts, blogPostPath, findBlogPost } from '../content/blog';
 
 export const SITE_URL = 'https://www.dezignpool.com';
@@ -62,6 +63,11 @@ export const staticRoutes: Record<string, Omit<RouteMeta, 'path' | 'canonical'>>
     description: 'Research-led stories on Bangalore interiors, climate, materials, planning and residential design from the DezignPool studio.',
     index: true,
   },
+  ...Object.fromEntries(guides.map((guide) => [guide.path, {
+    title: guide.seoTitle,
+    description: guide.description,
+    index: true,
+  }])),
 };
 
 const normalizePath = (pathname: string) => pathname !== '/' ? pathname.replace(/\/$/, '') : pathname;

@@ -9,7 +9,7 @@ const faqs = [
   },
   {
     question: "How long does a typical project take?",
-    answer: "Project timelines vary based on scope and complexity. A typical residential project can take 3-6 months for design and 6-12 months for execution. We provide detailed timelines during initial consultation."
+    answer: "Home interiors take about 45 days to make and install, after you sign off the design, the second payment is made and the site is ready. Settling the design usually takes 10 to 30 days before that. A new house takes longer, and its schedule comes with the estimate."
   },
   {
     question: "What is your design process?",

@@ -7,11 +7,13 @@ import Navbar from './components/Navbar';
 import ProjectDetail from './components/Projects/ProjectDetail';
 import Projects from './components/Projects/index';
 import Showcase from './discover/Showcase';
+import { guides } from './content/guides';
 import { walkthroughSegments } from './experience/walkthrough';
 import About from './pages/About';
 import BlogArticle from './pages/Blog/BlogArticle';
 import BlogIndex from './pages/Blog/BlogIndex';
 import Calculator from './pages/Calculator';
+import Guide from './pages/Guide';
 import InteriorCalculator from './pages/InteriorCalculator';
 import Privacy from './pages/Privacy';
 import ServicesPage from './pages/Services';
@@ -62,6 +64,7 @@ export const renderPage = (path: string) => renderToStaticMarkup(
         <Route path="/calculator" element={<Calculator />} />
         <Route path="/interior-calculator" element={<InteriorCalculator />} />
         <Route path="/privacy" element={<Privacy />} />
+        {guides.map((guide) => <Route key={guide.path} path={guide.path} element={<Guide guide={guide} />} />)}
         <Route path="/blog" element={<BlogIndex />} />
         <Route path="/blog/:slug" element={<BlogArticle />} />
         <Route path="/project/:id" element={<ProjectDetail />} />

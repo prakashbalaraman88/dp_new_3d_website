@@ -1,0 +1,23 @@
+/* Builds on the Privacy page's editorial layout. */
+.dp-guide h1 { font-size: clamp(42px, 5.6vw, 76px); line-height: 0.98; }
+.dp-guide h2 { font-size: 26px; }
+.dp-guide__intro { max-width: 640px; color: rgba(243, 238, 228, 0.78); font: 300 17px/1.7 Montserrat, sans-serif; }
+
+.dp-guide header button {
+  margin-top: 32px;
+  padding: 16px 24px;
+  border-radius: 999px;
+  background: #d7b98d;
+  color: #11110f;
+  font: 500 14px/1 Montserrat, sans-serif;
+}
+
+.dp-guide .dp-privacy__body p,
+.dp-guide .dp-privacy__body li { color: rgba(243, 238, 228, 0.78); font: 300 15px/1.75 Montserrat, sans-serif; }
+.dp-guide .dp-privacy__body p + p,
+.dp-guide .dp-privacy__body ul { margin-top: 14px; }
+.dp-guide .dp-privacy__body li { padding-left: 18px; text-indent: -18px; }
+.dp-guide .dp-privacy__body li::before { content: '–'; display: inline-block; width: 18px; color: #d7b98d; text-indent: 0; }
+
+.dp-guide .dp-privacy__body nav { display: flex; flex-wrap: wrap; gap: 14px 32px; padding-top: 42px; }
+.dp-guide .dp-privacy__body nav a { color: #d7b98d; font: 400 15px/1.5 Montserrat, sans-serif; text-decoration: underline; }

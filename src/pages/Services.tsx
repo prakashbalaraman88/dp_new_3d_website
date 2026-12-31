@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Compass, PenTool, Building2, HomeIcon, Ruler, Palette } from 'lucide-react';
 import ProjectForm from '../components/ProjectForm';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 const services = [
   {
@@ -124,6 +125,10 @@ export default function Services() {
           >
             Start Your Masterpiece
           </motion.button>
+          <p className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-3 text-accent">
+            <Link className="underline underline-offset-4 hover:text-secondary" to="/interior-designers-bangalore">Interiors: cost, time and materials</Link>
+            <Link className="underline underline-offset-4 hover:text-secondary" to="/house-construction-bangalore">House construction: how it works</Link>
+          </p>
         </div>
       </section>
 

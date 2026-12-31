@@ -84,7 +84,7 @@ export default function Contact() {
                       <MapPin className="h-6 w-6 text-secondary mt-1 shrink-0" />
                       <div className="ml-4">
                         <h3 className="text-lg font-medium mb-2">Visit Us</h3>
-                        <p className="text-accent">Goodu. No 1, Greenvalley Cleartitle,<br />Mylasandra, Bangalore 560100</p>
+                        <p className="text-accent">No. 01, Goodu, Greenvalley Layout,<br />Yelenahalli, Bangalore 560114</p>
                       </div>
                     </div>
                   </div>
